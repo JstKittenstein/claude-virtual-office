@@ -1,0 +1,3 @@
+@import "tailwindcss";
+:root{color-scheme:dark;--ink:#f3eee4;--muted:#a69f91;--line:rgba(238,226,204,.12);--panel:rgba(28,31,29,.84)}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0;background:#171b19;color:var(--ink)}body{font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button{cursor:pointer}::selection{background:#a8d8b5;color:#18201a}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(18px)}.muted{color:var(--muted)}.status-dot{width:7px;height:7px;border-radius:99px;display:inline-block}.status-working{background:#a8d8b5;box-shadow:0 0 12px #a8d8b566}.status-idle{background:#e8b96f}.status-offline{background:#777e78}

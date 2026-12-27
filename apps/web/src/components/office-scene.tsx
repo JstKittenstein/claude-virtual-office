@@ -9,67 +9,15 @@ import {
   Text,
 } from "@react-three/drei";
 import { Suspense, useMemo, useRef } from "react";
-import {
-  DataTexture,
-  RepeatWrapping,
-  RGBAFormat,
-  SRGBColorSpace,
-  type Group,
-} from "three";
+import type { Group } from "three";
 import type { OfficeEmployee } from "@/lib/domain";
 
 const COLORS = ["#d9a878", "#8fb7a1", "#d18c83", "#a69ac8", "#d3c17f", "#86a9c9", "#c78eaf", "#9eae83"];
 
-type SurfaceMaps = { color: DataTexture; normal: DataTexture; roughness: DataTexture };
-
-// Deterministic multi-frequency noise, generated locally (no image assets or network calls).
-function makeSurfaceMaps(seed: number, base: [number, number, number]): SurfaceMaps {
-  const size = 128;
-  const colorData = new Uint8Array(size * size * 4);
-  const normalData = new Uint8Array(size * size * 4);
-  const roughData = new Uint8Array(size * size * 4);
-  const heightAt = (x: number, y: number) => {
-    const wave = Math.sin((x + seed * 13) * 0.19) * Math.cos((y - seed * 7) * 0.15);
-    const fine = Math.sin((x * 1.73 + y * 2.11 + seed) * 0.42) * 0.22;
-    const grain = Math.sin((x * 0.31 + y * 0.07 + seed * 4) * 1.8) * 0.12;
-    return wave * 0.45 + fine + grain;
-  };
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = (y * size + x) * 4;
-      const h = heightAt(x, y);
-      const n = Math.max(0, Math.min(255, 128 + h * 35));
-      colorData[i] = Math.max(0, Math.min(255, base[0] + h * 22));
-      colorData[i + 1] = Math.max(0, Math.min(255, base[1] + h * 22));
-      colorData[i + 2] = Math.max(0, Math.min(255, base[2] + h * 22));
-      colorData[i + 3] = 255;
-      const dx = heightAt((x + 1) % size, y) - heightAt((x + size - 1) % size, y);
-      const dy = heightAt(x, (y + 1) % size) - heightAt(x, (y + size - 1) % size);
-      normalData[i] = Math.max(0, Math.min(255, 128 - dx * 105));
-      normalData[i + 1] = Math.max(0, Math.min(255, 128 - dy * 105));
-      normalData[i + 2] = n;
-      normalData[i + 3] = 255;
-      const rough = Math.max(0, Math.min(255, 190 + h * 24));
-      roughData[i] = rough;
-      roughData[i + 1] = rough;
-      roughData[i + 2] = rough;
-      roughData[i + 3] = 255;
-    }
-  }
-  const texture = (data: Uint8Array, color = false) => {
-    const t = new DataTexture(data, size, size, RGBAFormat);
-    t.wrapS = t.wrapT = RepeatWrapping;
-    t.repeat.set(3, 3);
-    t.colorSpace = color ? SRGBColorSpace : t.colorSpace;
-    t.needsUpdate = true;
-    return t;
-  };
-  return { color: texture(colorData, true), normal: texture(normalData), roughness: texture(roughData) };
-}
-
-function Surface({ seed, base, color, roughness = 0.88 }: { seed: number; base: [number, number, number]; color?: string; roughness?: number }) {
-  const maps = useMemo(() => makeSurfaceMaps(seed, base), [seed, base[0], base[1], base[2]]);
-  return <meshStandardMaterial color={color ?? "white"} map={maps.color} normalMap={maps.normal} normalScale={[0.24, 0.24]} roughnessMap={maps.roughness} roughness={roughness} />;
+// Smooth, solid-color materials: no tiled procedural textures or high-contrast noise.
+function Surface({ base, color, roughness = 0.88 }: { seed?: number; base: [number, number, number]; color?: string; roughness?: number }) {
+  const solidColor = `rgb(${base[0]}, ${base[1]}, ${base[2]})`;
+  return <meshStandardMaterial color={color ?? solidColor} roughness={roughness} metalness={0.02} />;
 }
 
 function Person({ color, working, walking = false }: { color: string; working: boolean; walking?: boolean }) {

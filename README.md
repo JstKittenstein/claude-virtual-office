@@ -1,31 +1,17 @@
-# Claude Virtual Office — 3D scene patch
+# Claude Virtual Office — smooth 3D scene patch
 
 This patch replaces `apps/web/src/components/office-scene.tsx`.
 
-## Fix included
-- Prevents duplicate employee meshes: `Working` employees render at their desk, `Idle` employees render only as roaming characters, and `Offline` employees are not rendered in the 3D scene.
-- Uses employee IDs as stable React keys for the roaming actors.
-
-## Visual upgrade included
-- Procedural multi-frequency surface noise generated locally with Three.js `DataTexture`.
-- Generated normal maps and roughness maps for floor and wall surfaces.
-- Stronger contact-shadow ambient-occlusion effect and hemisphere lighting.
-- More detailed character geometry (face, hair, arms, legs, shoes), rounded desk edges, keyboard, monitor, and fuller plants.
-- Idle characters walk around the common area; working characters animate their arms at their desks.
+## Visual cleanup
+- Removed tiled procedural color/noise textures that caused the floor and walls to look striped and visually noisy on mobile.
+- Uses clean, solid-color matte materials for the floor, walls, desks, and furniture.
+- Keeps soft contact shadows, directional/hemisphere lighting, and detailed 3D models.
+- Keeps the one-character-per-employee fix: Working employees stay at desks, Idle employees wander, Offline employees are not rendered in the scene.
 
 ## Apply
-Copy the included file to:
-`apps/web/src/components/office-scene.tsx`
+Copy `apps/web/src/components/office-scene.tsx` from this ZIP into the same path in your repository.
 
-No backend, database, extension, environment, or dependency files are changed. The patch uses the existing `three`, `@react-three/fiber`, and `@react-three/drei` dependencies.
+No backend, database, extension, environment, or dependency files are changed.
 
-## Verify locally
-From `apps/web` run:
-
-```bash
-npm run typecheck
-npm run lint
-npm run build
-```
-
-Then open the dashboard on a phone and confirm the visible character count matches the number of employees whose status is `working` plus `idle` (offline employees are intentionally not shown in the 3D scene).
+## Verify
+From `apps/web`, run `npm run typecheck`, `npm run lint`, and `npm run build`.

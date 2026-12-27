@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude Virtual Office Monitor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Melaporkan status Working/Idle Claude Web. Tidak membaca isi percakapan.",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "storage", "scripting"],

@@ -5,6 +5,7 @@
   h1{font-size:15px;margin:0 0 8px} dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 12px}
   dt{opacity:.65} dd{margin:0} input{width:100%;box-sizing:border-box;margin:2px 0 8px;padding:6px}
   button{padding:6px 10px;margin:4px 4px 0 0} textarea{width:100%;height:120px;box-sizing:border-box;margin-top:8px}
+  .hint{opacity:.65;margin:4px 0} [hidden]{display:none!important}
   .warn{color:#b45309;margin:0 0 10px}
 </style></head><body>
 <h1>Claude Virtual Office</h1>
@@ -15,12 +16,19 @@
   <dt>Koneksi</dt><dd id="conn">…</dd>
   <dt>Terkirim</dt><dd id="last">…</dd>
   <dt>Device</dt><dd id="device">…</dd>
-  <dt>Karyawan</dt><dd>Belum tersedia (menunggu API pairing)</dd>
+  <dt>Karyawan</dt><dd id="employee">…</dd>
+  <dt>Meja</dt><dd id="desk">…</dd>
 </dl>
+<p class="warn" id="notice" role="alert" hidden></p>
 <form id="pair">
-  <label>Kode pairing</label>
-  <input disabled placeholder="Menunggu endpoint pair-device dari backend">
+  <label>Kode pairing <input id="code" placeholder="XXXX-XXXX" autocomplete="off" maxlength="12" required></label>
+  <label>Nama device (opsional) <input id="deviceName" maxlength="80"></label>
+  <button id="pairBtn">Hubungkan</button>
+  <details><summary>Server</summary>
+    <label>URL Supabase <input id="server" value="https://cyxfigtaqhezhbmvmxuy.supabase.co" required></label>
+  </details>
 </form>
+<p id="pairMsg" role="status"></p>
 <details><summary>Mode developer: isi credential manual</summary>
   <form id="dev">
     <label>URL Supabase <input id="apiBase" placeholder="https://xxxx.supabase.co" required></label>
@@ -29,7 +37,11 @@
     <button>Simpan</button> <span id="msg"></span>
   </form>
 </details>
-<button id="disconnect">Putuskan di browser ini</button>
+<div id="paired" hidden>
+  <button id="revoke">Cabut device di server</button>
+  <button id="disconnect">Hapus dari browser ini saja</button>
+  <p class="hint">“Hapus dari browser ini saja” tidak mencabut token di server.</p>
+</div>
 <button id="diagnose">Diagnostik tab aktif</button>
 <textarea id="diag" readonly hidden></textarea>
 <script src="popup.js"></script>

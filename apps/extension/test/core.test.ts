@@ -12,7 +12,7 @@ const okFetch = (calls: any[] = []) => (async (url: any, init: any) => {
   calls.push({ url, init });
   return new Response(JSON.stringify({ success: true, server_time: "", next_heartbeat_ms: 15000 }));
 }) as typeof fetch;
-const status = (code: number, headers = {}) => (async () => new Response("", { status: code, headers })) as typeof fetch;
+const status = (code: number, headers = {}, body = "") => (async () => new Response(body, { status: code, headers })) as typeof fetch;
 
 test("deteksi: stop=working, composer=idle, kosong/tersembunyi=unknown", () => {
   assert.equal(detectState(dom([composer, stop]), () => true), "working");
@@ -69,8 +69,9 @@ test("retry: backoff maks 30 dtk, lalu pulih", async () => {
 test("429 hormati Retry-After; 401 berhenti permanen", async () => {
   const limited = await tickHeartbeat(cred, initialLink(), "idle", 100_000, status(429, { "Retry-After": "45" }));
   assert.equal(limited.nextAllowedAt, 145_000);
-  const denied = await tickHeartbeat(cred, initialLink(), "idle", 100_000, status(401));
-  assert.equal(denied.connection, "unauthorized");
+  const denied = await tickHeartbeat(cred, initialLink(), "idle", 100_000,
+    status(401, {}, '{"success":false,"error":"UNAUTHORIZED"}'));
+  assert.equal(denied.connection, "revoked");
   assert.equal(await tickHeartbeat(cred, denied, "working", 9e9, okFetch()), denied);
 });
 test("token hanya ke supabase.co https atau localhost", () => {

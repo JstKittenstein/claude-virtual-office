@@ -26,6 +26,20 @@ Selector di `src/selectors.ts` belum pernah diuji di Claude Web asli.
 Selama `validatedOn` masih `null`, popup menampilkan peringatan.
 
 ## Menghubungkan ke backend
-Pairing belum bisa (menunggu API dari Gemini). Untuk uji heartbeat: popup, **Mode developer**,
-isi URL Supabase, device ID, dan device token yang dibuat manual di backend.
-Jangan pernah memasukkan Service Role key.
+1. Admin membuat kode pairing di dashboard (berlaku 10 menit, sekali pakai).
+2. Klik ikon extension, masukkan kode, klik **Hubungkan**. URL project sudah terisi (bagian **Server**).
+3. Popup menampilkan nama karyawan dan nomor meja.
+
+Satu karyawan hanya punya satu device aktif. Pairing di profil atau PC lain mencabut yang lama.
+
+- **Cabut device di server** (dua klik): token tidak berlaku lagi, status jadi Offline.
+- **Hapus dari browser ini saja**: token TETAP aktif di server; cabut lewat dashboard bila perlu.
+- Badge `!`: device dicabut (pair ulang) atau server menolak request.
+
+Mode developer (credential manual) masih ada untuk pengujian. Jangan pernah memasukkan Service Role key.
+
+Setelah update dari 0.1.0: klik **Reload** di `chrome://extensions`.
+
+## E2E (opsional)
+`npm run e2e` (backend tiruan) atau `npm run e2e:backend` (Ubuntu + root + `postgresql-16`,
+`postgresql-16-cron`). `CHROMIUM_PATH` bisa diisi untuk memakai Chromium lain.

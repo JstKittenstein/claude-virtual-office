@@ -1,43 +1,42 @@
 # REPORT
 
-- Developer: Claude. Modul: `apps/extension/`, `packages/contracts/`. Tanggal: 2026-12-27.
-- Status: **Partial**. Monitoring dan heartbeat selesai dan diuji dengan tiruan; pairing terblokir;
-  selector belum divalidasi.
+- Developer: Claude. Modul: `apps/extension/`. Tanggal: 2026-12-27. Versi 0.2.0.
+- Status: **pairing, presence, dan revoke selesai dan diuji lokal. Belum diuji di Claude Web asli
+  maupun project Supabase yang di-deploy.**
+
+## Ditambahkan
+- **Pairing** di popup lewat `pair-device`; menampilkan nama karyawan, nomor meja, nama device.
+- **Presence**: `no_eligible_tab` setelah tab eligible terakhir hilang (ditutup, discarded, atau pindah
+  ke halaman tidak eligible), dengan masa tenggang 2 dtk. Timeout server 60 dtk tetap jadi cadangan.
+- **Revoke**: 401 `UNAUTHORIZED` / 403 `DEVICE_REVOKED` menghapus credential dan meminta pair ulang.
+  Popup membedakan "Cabut device di server" (`revoke-device`) dan "Hapus dari browser ini saja".
+- **Lifecycle MV3**: state di `storage.session`, semua perubahan lewat satu antrean, event beruntun
+  digabung, alarm tidak di-reset tiap worker bangun.
 
 ## Keputusan teknis
-- Service worker yang mem-probe tab tiap 3 dtk, karena timer content script di tab background di-throttle.
-  Alarm 30 dtk sebagai cadangan kalau worker mati.
-- Working = tombol stop/indikator streaming terlihat. Idle = composer terlihat tanpa itu. Selain itu unknown.
-- Multi-tab: ada working = working; ada unknown = unknown; sisanya idle. Tab discarded tidak dihitung.
-- Working ke Idle butuh dua probe.
-- Eligible hanya `/`, `/new`, `/chat/*`, `/project/*`; `/code` dikecualikan.
-- Tanpa antrean retry. Backoff 2 sampai 30 dtk; 429 menghormati Retry-After; 401/403 berhenti.
-- Credential di `chrome.storage.local`, tidak bisa dibaca content script. Token hanya dikirim ke
-  `*.supabase.co` (https) atau localhost.
-- Permission: `alarms`, `storage`, `scripting`, host `claude.ai` dan `*.supabase.co`.
-- Belum ada lockfile di repo root. Kontrak mengusulkan pnpm; package manager belum diputuskan,
-  jadi lockfile npm tidak disertakan.
+- 401/403 tanpa kode kontrak (mis. dari gateway) diulang, **tidak** menghapus credential.
+- 400 pada heartbeat/presence menghentikan pengiriman (API.md: jangan retry). 422 `CLOCK_SKEW`
+  diulang paling cepat 30 dtk.
+- Kode pairing tidak pernah diulang otomatis.
+- Credential di `chrome.storage.local` dengan `TRUSTED_CONTEXTS`: tidak bisa dibaca content script
+  dan tidak dikirim ke popup. **Tidak dienkripsi**; siapa pun dengan akses ke profil Chrome bisa membacanya.
+- Token dan kode hanya dikirim ke `*.supabase.co` (https) atau localhost.
 
-## Endpoint/schema
-- Dipakai: `POST /functions/v1/heartbeat` (kontrak V2 §12).
-- Usulan, TIDAK dipanggil: create-pairing-code, pair-device, presence, revoke-device
-  (`packages/contracts/src/proposed.ts`).
+## Kontrak
+- `packages/contracts` **tidak diubah**. Tipe pairing/presence/revoke diimpor type-only dari
+  `supabase/functions/_shared/contracts.ts` (sumber menurut API.md).
+- `packages/contracts/src/proposed.ts` sudah usang (kode error berbeda, tanpa `success` /
+  `heartbeat_interval_ms`). Perlu dihapus atau disinkronkan lewat change control.
 
-## Menunggu Gemini
-Schema pairing, presence, revoke; jawaban `packages/contracts/REVIEW_NOTES.md`; `verify_jwt` dan CORS.
+## Ketidakcocokan API
+Tidak ada yang memblokir. Keterbatasan: server memberi satu kode `INVALID_OR_EXPIRED_CODE` untuk kode
+salah, kedaluwarsa, dan bekas, jadi popup tidak bisa membedakannya (disengaja di server).
 
-## Menunggu ChatGPT
-Ganti tipe lokal `apps/web/src/lib/domain.ts` dengan `@cvo/contracts`; UI pembuatan kode pairing.
-
-## Belum selesai
-Pairing client, nama karyawan di popup, event no-tab, revoke di server, validasi selector.
-
-## Risiko
-- **Idle palsu**: kalau selector stop salah tapi composer cocok, generation terbaca Idle.
-  Kode tidak bisa mendeteksi ini sendiri; hanya validasi live yang bisa.
-- Unknown tidak mengirim heartbeat, jadi server akan menampilkan Offline setelah 60 dtk.
-- Tab terakhir ditutup: sampai presence tersedia, Offline baru muncul lewat timeout 60 dtk.
-- "Putuskan" hanya menghapus credential lokal; token tetap aktif sampai dicabut di server.
-
-## Pernyataan akurasi
-Dijalankan: lihat TEST_RESULTS.md. Tidak ada yang di-push, di-deploy, atau diuji di Claude Web asli.
+## Risiko / batasan
+- **Selector belum divalidasi** (tidak berubah). Idle palsu masih mungkin.
+- Revoke baru diketahui saat extension mengirim sesuatu; tanpa tab Claude, popup masih tampak terhubung.
+- Satu employee hanya punya satu device aktif: pairing profil/PC kedua mencabut yang pertama.
+- Kalau respons `pair-device` hilang (jaringan/worker mati), kode sudah terpakai; minta kode baru.
+- Menutup seluruh Chrome: event presence tidak dijamin terkirim; Offline lewat timeout server.
+- Tab `unknown` tidak mengirim heartbeat, jadi server menampilkan Offline setelah 60 dtk.
+- Belum ada lockfile.

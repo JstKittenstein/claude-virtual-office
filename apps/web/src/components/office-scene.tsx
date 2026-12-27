@@ -167,7 +167,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employee.id]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!actor.current) return;
     const target = destination;
     const current = actor.current.position;
@@ -187,10 +187,6 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
     }
   });
 
-  const moving = activity === "walk" || (actor.current
-    ? Math.hypot(destination[0] - actor.current.position.x, destination[2] - actor.current.position.z) > 0.08
-    : true);
-
   return (
     <group ref={actor}>
       {activity === "nap" ? (
@@ -201,7 +197,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
         </group>
       ) : (
         <>
-          <Person color={color} working={false} walking={moving} activity={activity} />
+          <Person color={color} working={false} walking={activity === "walk"} activity={activity} />
           {activity === "coffee" && (
             <group position={[0.27, 0.66, 0.72]}>
               <mesh castShadow><cylinderGeometry args={[0.075, 0.06, 0.14, 12]} /><meshStandardMaterial color="#f4e8d4" roughness={0.5} /></mesh>

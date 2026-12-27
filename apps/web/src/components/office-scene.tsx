@@ -20,23 +20,59 @@ function Surface({ base, color, roughness = 0.88 }: { seed?: number; base: [numb
   return <meshStandardMaterial color={color ?? solidColor} roughness={roughness} metalness={0.02} />;
 }
 
-function Person({ color, working, walking = false }: { color: string; working: boolean; walking?: boolean }) {
+type IdleActivity = "walk" | "nap" | "coffee" | "water" | "phone" | "read";
+
+function Person({ color, working, walking = false, activity }: { color: string; working: boolean; walking?: boolean; activity?: IdleActivity }) {
+  const body = useRef<Group | null>(null);
   const leftArm = useRef<Group | null>(null);
   const rightArm = useRef<Group | null>(null);
   const leftLeg = useRef<Group | null>(null);
   const rightLeg = useRef<Group | null>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    const swing = Math.sin(t * (walking ? 8 : 10)) * (walking ? 0.42 : 0.12);
-    if (leftArm.current) leftArm.current.rotation.x = walking ? swing : 0;
-    if (rightArm.current) rightArm.current.rotation.x = walking ? -swing : 0;
-    if (leftArm.current) leftArm.current.rotation.z = working ? -0.62 + swing : walking ? 0.12 : -0.12;
-    if (rightArm.current) rightArm.current.rotation.z = working ? 0.62 - swing : walking ? -0.12 : 0.12;
-    if (leftLeg.current) leftLeg.current.rotation.x = walking ? -swing : 0;
-    if (rightLeg.current) rightLeg.current.rotation.x = walking ? swing : 0;
+    const phase = t + (activity === "nap" ? 0.7 : activity === "coffee" ? 1.4 : activity === "water" ? 2.1 : activity === "phone" ? 2.8 : 3.5);
+    const gait = Math.sin(t * 7.5) * 0.48;
+    const breathe = Math.sin(phase * (activity === "nap" ? 1.35 : 2.1)) * (activity === "nap" ? 0.018 : 0.012);
+    if (body.current) {
+      body.current.position.y = breathe + (walking ? Math.abs(Math.sin(t * 7.5)) * 0.035 : 0);
+      body.current.rotation.z = activity === "phone" ? Math.sin(t * 1.1) * 0.035 :
+        activity === "read" ? Math.sin(t * 0.8) * 0.025 :
+        activity === "nap" ? Math.sin(t * 1.35) * 0.018 : 0;
+    }
+
+    let leftX = walking ? gait : Math.sin(phase * 2) * 0.035;
+    let rightX = walking ? -gait : Math.sin(phase * 2 + 0.5) * 0.035;
+    let leftZ = working ? -0.62 + gait : walking ? 0.12 : -0.12;
+    let rightZ = working ? 0.62 - gait : walking ? -0.12 : 0.12;
+
+    if (!working && activity === "coffee") {
+      rightZ = -0.95 + Math.sin(t * 1.7) * 0.13;
+      rightX = -0.28 + Math.sin(t * 1.7) * 0.08;
+    } else if (!working && activity === "phone") {
+      leftZ = -0.42 + Math.sin(t * 1.8) * 0.035;
+      rightZ = 0.42 + Math.sin(t * 1.8 + 0.4) * 0.035;
+      leftX = -0.55 + Math.sin(t * 1.8) * 0.04;
+      rightX = -0.55 + Math.sin(t * 1.8 + 0.4) * 0.04;
+    } else if (!working && activity === "water") {
+      rightZ = -0.78 + Math.sin(t * 2.4) * 0.24;
+      rightX = -0.35 + Math.sin(t * 2.4) * 0.12;
+    } else if (!working && activity === "read") {
+      leftZ = -0.34 + Math.sin(t * 1.2) * 0.04;
+      rightZ = 0.34 - Math.sin(t * 1.2) * 0.04;
+      leftX = -0.3;
+      rightX = -0.3;
+    } else if (!working && activity === "nap") {
+      leftZ = -0.3 + Math.sin(t * 1.35) * 0.025;
+      rightZ = 0.3 - Math.sin(t * 1.35) * 0.025;
+    }
+
+    if (leftArm.current) { leftArm.current.rotation.x = leftX; leftArm.current.rotation.z = leftZ; }
+    if (rightArm.current) { rightArm.current.rotation.x = rightX; rightArm.current.rotation.z = rightZ; }
+    if (leftLeg.current) leftLeg.current.rotation.x = walking ? -gait : 0;
+    if (rightLeg.current) rightLeg.current.rotation.x = walking ? gait : 0;
   });
   return (
-    <group position={[0, 0, 0.55]}>
+    <group ref={body} position={[0, 0, 0.55]}>
       <mesh position={[0, 0.43, 0]} castShadow><capsuleGeometry args={[0.17, 0.25, 5, 10]} /><meshStandardMaterial color={color} roughness={0.72} /></mesh>
       <mesh position={[0, 0.78, 0.015]} castShadow><sphereGeometry args={[0.19, 18, 14]} /><meshStandardMaterial color="#e7c5a5" roughness={0.82} /></mesh>
       <mesh position={[0, 0.89, -0.025]} castShadow><sphereGeometry args={[0.196, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.48]} /><meshStandardMaterial color="#51443e" roughness={0.95} /></mesh>
@@ -65,14 +101,16 @@ function Desk({ x, z, employee, selected, onSelect, index }: { x: number; z: num
   );
 }
 
-type IdleActivity = "walk" | "nap" | "coffee" | "water" | "phone" | "read";
 
 function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; startIndex: number }) {
   const actor = useRef<Group | null>(null);
   // Stable role assignment: different people do different things instead of orbiting one central loop.
   const activities: IdleActivity[] = ["walk", "nap", "coffee", "water", "phone", "read"];
-  const roleSeed = [...employee.id].reduce((sum, ch) => sum + ch.charCodeAt(0), employee.desk_number);
-  const activity = activities[roleSeed % activities.length];
+  const deskRole: Record<number, IdleActivity> = {
+    1: "walk", 2: "nap", 3: "coffee", 4: "water",
+    5: "phone", 6: "read", 7: "walk", 8: "coffee",
+  };
+  const activity = deskRole[employee.desk_number] ?? activities[(employee.desk_number - 1) % activities.length];
   const color = COLORS[(employee.desk_number - 1) % COLORS.length];
   const route = [
     [-4.65, -3.55], [-4.75, -1.1], [-4.45, 1.0], [-3.9, 3.45],
@@ -82,12 +120,12 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   ] as const;
   useFrame(({ clock }) => {
     if (!actor.current || activity !== "walk") return;
-    const phase = (clock.elapsedTime * 0.105 + startIndex * 0.91) % route.length;
+    const phase = (clock.elapsedTime * 0.19 + startIndex * 0.47) % route.length;
     const segment = Math.floor(phase);
     const raw = phase - segment;
     // Walk, pause naturally at a waypoint, then continue.
-    const moving = raw < 0.72;
-    const t = moving ? raw / 0.72 : 1;
+    const moving = raw < 0.82;
+    const t = moving ? raw / 0.82 : 1;
     const eased = t * t * (3 - 2 * t);
     const from = route[segment];
     const to = route[(segment + 1) % route.length];
@@ -100,7 +138,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   if (activity === "nap") {
     return (
       <group position={[-5.12, 0.49, 1.45]} rotation={[0, Math.PI / 2, Math.PI / 2]}>
-        <Person color={color} working={false} />
+        <Person color={color} working={false} activity={activity} />
         <mesh position={[0.12, 0.28, 0.12]} rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.34, 0.18, 0.12]} /><meshStandardMaterial color="#f0d9b5" roughness={0.95} /></mesh>
         <Text position={[0.28, 0.48, 0.25]} fontSize={0.13} color="#d6c6a8">Zzz</Text>
       </group>
@@ -110,7 +148,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   if (activity === "coffee") {
     return (
       <group position={[4.65, 0, -0.85]} rotation={[0, -Math.PI / 2, 0]}>
-        <Person color={color} working={false} />
+        <Person color={color} working={false} activity={activity} />
         <mesh position={[0.2, 0.78, 0.16]} castShadow><cylinderGeometry args={[0.075, 0.06, 0.14, 12]} /><meshStandardMaterial color="#f4e8d4" roughness={0.5} /></mesh>
         <mesh position={[0.2, 0.86, 0.16]}><cylinderGeometry args={[0.057, 0.057, 0.012, 12]} /><meshStandardMaterial color="#684832" /></mesh>
       </group>
@@ -120,7 +158,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   if (activity === "water") {
     return (
       <group position={[4.75, 0, 3.55]} rotation={[0, -0.65, 0]}>
-        <Person color={color} working={false} />
+        <Person color={color} working={false} activity={activity} />
         <group position={[0.28, 0.42, 0.18]} rotation={[0, 0, -0.25]}>
           <mesh castShadow><cylinderGeometry args={[0.09, 0.12, 0.2, 10]} /><meshStandardMaterial color="#79a9c2" roughness={0.55} /></mesh>
           <mesh position={[0.12, 0.05, 0]} rotation={[0, 0, -0.8]}><cylinderGeometry args={[0.025, 0.025, 0.22, 8]} /><meshStandardMaterial color="#79a9c2" /></mesh>
@@ -133,7 +171,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   if (activity === "phone") {
     return (
       <group position={[-4.35, 0, -2.45]} rotation={[0, 0.65, 0]}>
-        <Person color={color} working={false} />
+        <Person color={color} working={false} activity={activity} />
         <mesh position={[0.18, 0.78, 0.18]} rotation={[0.18, 0, -0.18]}><boxGeometry args={[0.12, 0.2, 0.025]} /><meshStandardMaterial color="#344c59" metalness={0.25} roughness={0.35} /></mesh>
       </group>
     );
@@ -142,14 +180,14 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   if (activity === "read") {
     return (
       <group position={[-4.7, 0, 2.85]} rotation={[0, Math.PI / 2, 0]}>
-        <Person color={color} working={false} />
+        <Person color={color} working={false} activity={activity} />
         <mesh position={[0, 0.58, 0.2]} rotation={[0.12, 0, 0]} castShadow><boxGeometry args={[0.3, 0.22, 0.035]} /><meshStandardMaterial color="#e5b66f" roughness={0.9} /></mesh>
         <mesh position={[0, 0.58, 0.222]}><boxGeometry args={[0.012, 0.2, 0.006]} /><meshStandardMaterial color="#8f6345" /></mesh>
       </group>
     );
   }
 
-  return <group ref={actor}><Person color={color} working={false} walking /></group>;
+  return <group ref={actor}><Person color={color} working={false} walking activity="walk" /></group>;
 }
 
 function Plant({ x, z }: { x: number; z: number }) {

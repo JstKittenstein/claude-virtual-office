@@ -118,7 +118,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
   const color = COLORS[(employee.desk_number - 1) % COLORS.length];
 
   const destinations: Record<Exclude<IdleActivity, "walk">, [number, number, number, number]> = {
-    coffee: [4.55 + (startIndex % 3) * 0.16, 0, -0.85 + (startIndex % 2) * 0.24, -Math.PI / 2],
+    coffee: [4.55 + (startIndex % 3) * 0.16, 0, -0.85 + (startIndex % 2) * 0.24, Math.PI / 2],
     water: [4.55 + (startIndex % 2) * 0.22, 0, 3.35 - (startIndex % 3) * 0.18, Math.PI / 4],
     phone: [-4.35 + (startIndex % 2) * 0.2, 0, -2.35 + (startIndex % 3) * 0.16, -Math.PI / 4],
     read: [-4.65 + (startIndex % 2) * 0.2, 0, 2.8 - (startIndex % 3) * 0.15, Math.PI / 2],
@@ -206,7 +206,7 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
             <group position={[0.27, 0.66, 0.72]}>
               <mesh castShadow><cylinderGeometry args={[0.075, 0.06, 0.14, 12]} /><meshStandardMaterial color="#f4e8d4" roughness={0.5} /></mesh>
               <mesh position={[0, 0.075, 0]}><cylinderGeometry args={[0.057, 0.057, 0.012, 12]} /><meshStandardMaterial color="#684832" /></mesh>
-              <torusGeometry args={[0.035, 0.012, 6, 10]} />
+              <mesh position={[0.085, 0, 0]}><torusGeometry args={[0.035, 0.012, 6, 10]} /><meshStandardMaterial color="#f4e8d4" roughness={0.5} /></mesh>
             </group>
           )}
           {activity === "water" && (

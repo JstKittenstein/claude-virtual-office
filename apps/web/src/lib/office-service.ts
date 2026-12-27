@@ -1,5 +1,5 @@
 import type {ActivityLog,Employee,EmployeeStatusRecord} from "../../../../packages/contracts/src/index";
-import type {ActivityItem,OfficeDevice,OfficeEmployee,OfficeSnapshot,OfficeStatus} from "./domain";
+import type {ActivityItem,EmployeeDirectoryItem,OfficeDevice,OfficeEmployee,OfficeSnapshot,OfficeStatus} from "./domain";
 import {getSupabase} from "./supabase";
 import type {CreatePairingCodeResponse} from "./service-types";
 const valid=new Set<OfficeStatus>(["working","idle","offline"]);
@@ -20,6 +20,10 @@ export async function fetchOfficeSnapshot():Promise<OfficeSnapshot>{
  const employees:OfficeEmployee[]=employeesRaw.map(p=>{const s=byId.get(p.id);return {...p,status:statusOf(s?.status),last_seen:s?.last_seen??null,status_since:s?.status_since??null,current_session_started_at:s?.current_session_started_at??null};});
  const activity:ActivityItem[]=logRaw.map(x=>({...x,status:statusOf(x.status)}));
  return {employees,activity};
+}
+export async function fetchEmployeeDirectory():Promise<EmployeeDirectoryItem[]>{
+ const {data,error}=await requireClient().from("employees").select("id,name,desk_number,is_active").order("desk_number");
+ if(error)throw error;return (data??[]) as EmployeeDirectoryItem[];
 }
 export async function fetchDevices():Promise<OfficeDevice[]>{
  const {data,error}=await requireClient().from("extension_devices").select("id,employee_id,device_name,is_active,last_seen,created_at").order("created_at",{ascending:false});

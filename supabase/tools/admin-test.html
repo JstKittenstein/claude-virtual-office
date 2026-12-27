@@ -1,0 +1,82 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CVO - Uji admin & Realtime</title>
+<style>body{font:15px system-ui;max-width:640px;margin:2rem auto;padding:0 1rem}input,button{font:inherit;padding:.5rem;margin:.25rem 0;width:100%;box-sizing:border-box}pre{white-space:pre-wrap}</style>
+<h1>Uji admin &amp; Realtime (meja 8)</h1>
+<p>Password hanya dikirim ke project Supabase CVO. Hasil uji tidak memuat password atau token.</p>
+<input id="email" type="email" value="niccomecha755@gmail.com" autocomplete="username">
+<input id="pass" type="password" placeholder="Password admin" autocomplete="current-password">
+<button id="run">Jalankan uji</button><pre id="out"></pre>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const URL_ = "https://cyxfigtaqhezhbmvmxuy.supabase.co";
+const KEY = "sb_publishable_FpEnmVDI-vO-jH2p4fvkqQ_3MEX79el"; // publishable key, aman di klien
+const $ = (id) => document.getElementById(id);
+const log = (s) => { $("out").textContent += s + "\n"; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const check = (ok, name) => { log((ok ? "PASS " : "FAIL ") + name); if (!ok) throw new Error(name); };
+
+async function call(fn, body, token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(`${URL_}/functions/v1/${fn}`, { method: "POST", headers, body: JSON.stringify(body) });
+  return { status: res.status, ...(await res.json()) };
+}
+
+$("run").onclick = async () => {
+  $("run").disabled = true; $("out").textContent = "";
+  let db, admin, deviceId, revoked = false;
+  try {
+    db = supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
+    const login = await db.auth.signInWithPassword({ email: $("email").value, password: $("pass").value });
+    $("pass").value = "";
+    check(!login.error, "login admin" + (login.error ? ": " + login.error.message : ""));
+    admin = login.data.session.access_token;
+
+    const emp = await db.from("employees").select("id").eq("desk_number", 8).single();
+    check(!emp.error, "admin membaca employees (RLS)");
+    const before = await db.from("employee_status").select("status,last_seen").eq("employee_id", emp.data.id).single();
+    check(!before.error && before.data.status === "offline", "meja 8 sedang tidak dipakai");
+
+    const events = [];
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Realtime tidak tersambung dalam 15 detik")), 15000);
+      db.channel("qa").on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "employee_status", filter: "employee_id=eq." + emp.data.id },
+        (p) => events.push(p.new.status))
+        .subscribe((s) => { if (s === "SUBSCRIBED") { clearTimeout(timer); resolve(); } });
+    });
+    await sleep(3000);
+    const received = async (status) => {
+      for (let i = 0; i < 100 && !events.includes(status); i++) await sleep(100);
+      return events.includes(status);
+    };
+
+    const code = await call("create-pairing-code", { employee_id: emp.data.id }, admin);
+    check(code.status === 200 && code.code, "create-pairing-code dengan admin -> " + code.status);
+    const pair = await call("pair-device", { code: code.code, device_name: "qa-test" });
+    check(pair.status === 200, "pair-device -> " + pair.status);
+    deviceId = pair.device_id;
+    const beat = () => call("heartbeat",
+      { device_id: deviceId, status: "working", detected_at: new Date().toISOString() }, pair.device_token);
+    const hb = await beat();
+    check(hb.status === 200, "heartbeat -> " + hb.status);
+    check(await received("working"), "event Realtime 'working' diterima");
+
+    const rev = await call("revoke-device", { device_id: deviceId }, admin);
+    check(rev.status === 200, "revoke-device dengan admin -> " + rev.status);
+    revoked = true;
+    check(await received("offline"), "event Realtime 'offline' diterima");
+    const after = await beat();
+    check(after.status === 403 && after.error === "DEVICE_REVOKED", "heartbeat setelah revoke -> " + after.status);
+    log("\nSEMUA LOLOS. device_id uji: " + deviceId);
+  } catch (e) {
+    log("\nBERHENTI: " + e.message);
+  } finally {
+    if (deviceId && !revoked) {
+      const r = await call("revoke-device", { device_id: deviceId }, admin).catch(() => ({ status: "gagal" }));
+      log("revoke pembersihan: " + r.status + " (device_id " + deviceId + ")");
+    }
+    if (db) { await db.removeAllChannels(); await db.auth.signOut({ scope: "local" }); }
+    $("run").disabled = false;
+  }
+};
+</script></html>

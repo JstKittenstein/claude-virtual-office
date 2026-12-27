@@ -1,0 +1,14 @@
+project_id = "claude-virtual-office"
+
+# Auth is enforced inside each function (device token or admin session),
+# because new API keys and device tokens are not platform-verifiable JWTs.
+[functions.heartbeat]
+verify_jwt = false
+[functions.presence]
+verify_jwt = false
+[functions.pair-device]
+verify_jwt = false
+[functions.create-pairing-code]
+verify_jwt = false
+[functions.revoke-device]
+verify_jwt = false

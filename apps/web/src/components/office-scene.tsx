@@ -65,16 +65,29 @@ function Desk({ x, z, employee, selected, onSelect, index }: { x: number; z: num
   );
 }
 
+type IdleActivity = "walk" | "nap" | "coffee" | "water" | "phone" | "read";
+
 function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; startIndex: number }) {
   const actor = useRef<Group | null>(null);
-  const route = [[0, -3.75], [1.25, -2.45], [1.15, -0.65], [1.25, 1.35], [0.25, 3.55], [-1.2, 2.35], [-1.15, 0.25], [-1.25, -1.8]] as const;
+  // Stable role assignment: different people do different things instead of orbiting one central loop.
+  const activities: IdleActivity[] = ["walk", "nap", "coffee", "water", "phone", "read"];
+  const roleSeed = [...employee.id].reduce((sum, ch) => sum + ch.charCodeAt(0), employee.desk_number);
+  const activity = activities[roleSeed % activities.length];
+  const color = COLORS[(employee.desk_number - 1) % COLORS.length];
+  const route = [
+    [-4.65, -3.55], [-4.75, -1.1], [-4.45, 1.0], [-3.9, 3.45],
+    [-1.8, 4.05], [0.8, 4.0], [3.85, 3.35], [4.8, 1.25],
+    [4.75, -1.55], [3.8, -3.75], [1.35, -4.0], [-1.8, -3.95],
+    [-3.45, -2.1], [-3.5, 1.85], [0.0, 2.9], [3.2, 1.65],
+  ] as const;
   useFrame(({ clock }) => {
-    if (!actor.current) return;
-    const phase = (clock.elapsedTime * 0.13 + startIndex * 1.13) % route.length;
+    if (!actor.current || activity !== "walk") return;
+    const phase = (clock.elapsedTime * 0.105 + startIndex * 0.91) % route.length;
     const segment = Math.floor(phase);
     const raw = phase - segment;
-    const moving = raw < 0.78;
-    const t = moving ? raw / 0.78 : 1;
+    // Walk, pause naturally at a waypoint, then continue.
+    const moving = raw < 0.72;
+    const t = moving ? raw / 0.72 : 1;
     const eased = t * t * (3 - 2 * t);
     const from = route[segment];
     const to = route[(segment + 1) % route.length];
@@ -83,7 +96,60 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
     actor.current.position.set(from[0] + dx * eased, moving ? Math.abs(Math.sin(clock.elapsedTime * 7 + startIndex)) * 0.035 : 0, from[1] + dz * eased);
     if (moving) actor.current.rotation.y = Math.atan2(dx, dz);
   });
-  return <group ref={actor}><Person color={COLORS[(employee.desk_number - 1) % COLORS.length]} working={false} walking /></group>;
+
+  if (activity === "nap") {
+    return (
+      <group position={[-5.12, 0.49, 1.45]} rotation={[0, Math.PI / 2, Math.PI / 2]}>
+        <Person color={color} working={false} />
+        <mesh position={[0.12, 0.28, 0.12]} rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.34, 0.18, 0.12]} /><meshStandardMaterial color="#f0d9b5" roughness={0.95} /></mesh>
+        <Text position={[0.28, 0.48, 0.25]} fontSize={0.13} color="#d6c6a8">Zzz</Text>
+      </group>
+    );
+  }
+
+  if (activity === "coffee") {
+    return (
+      <group position={[4.65, 0, -0.85]} rotation={[0, -Math.PI / 2, 0]}>
+        <Person color={color} working={false} />
+        <mesh position={[0.2, 0.78, 0.16]} castShadow><cylinderGeometry args={[0.075, 0.06, 0.14, 12]} /><meshStandardMaterial color="#f4e8d4" roughness={0.5} /></mesh>
+        <mesh position={[0.2, 0.86, 0.16]}><cylinderGeometry args={[0.057, 0.057, 0.012, 12]} /><meshStandardMaterial color="#684832" /></mesh>
+      </group>
+    );
+  }
+
+  if (activity === "water") {
+    return (
+      <group position={[4.75, 0, 3.55]} rotation={[0, -0.65, 0]}>
+        <Person color={color} working={false} />
+        <group position={[0.28, 0.42, 0.18]} rotation={[0, 0, -0.25]}>
+          <mesh castShadow><cylinderGeometry args={[0.09, 0.12, 0.2, 10]} /><meshStandardMaterial color="#79a9c2" roughness={0.55} /></mesh>
+          <mesh position={[0.12, 0.05, 0]} rotation={[0, 0, -0.8]}><cylinderGeometry args={[0.025, 0.025, 0.22, 8]} /><meshStandardMaterial color="#79a9c2" /></mesh>
+          <mesh position={[-0.12, 0.02, 0]}><torusGeometry args={[0.07, 0.018, 6, 10]} /><meshStandardMaterial color="#79a9c2" /></mesh>
+        </group>
+      </group>
+    );
+  }
+
+  if (activity === "phone") {
+    return (
+      <group position={[-4.35, 0, -2.45]} rotation={[0, 0.65, 0]}>
+        <Person color={color} working={false} />
+        <mesh position={[0.18, 0.78, 0.18]} rotation={[0.18, 0, -0.18]}><boxGeometry args={[0.12, 0.2, 0.025]} /><meshStandardMaterial color="#344c59" metalness={0.25} roughness={0.35} /></mesh>
+      </group>
+    );
+  }
+
+  if (activity === "read") {
+    return (
+      <group position={[-4.7, 0, 2.85]} rotation={[0, Math.PI / 2, 0]}>
+        <Person color={color} working={false} />
+        <mesh position={[0, 0.58, 0.2]} rotation={[0.12, 0, 0]} castShadow><boxGeometry args={[0.3, 0.22, 0.035]} /><meshStandardMaterial color="#e5b66f" roughness={0.9} /></mesh>
+        <mesh position={[0, 0.58, 0.222]}><boxGeometry args={[0.012, 0.2, 0.006]} /><meshStandardMaterial color="#8f6345" /></mesh>
+      </group>
+    );
+  }
+
+  return <group ref={actor}><Person color={color} working={false} walking /></group>;
 }
 
 function Plant({ x, z }: { x: number; z: number }) {

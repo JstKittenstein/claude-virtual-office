@@ -1,7 +1,7 @@
 import type {ActivityLog,Employee,EmployeeStatusRecord,ExtensionDevice} from "../../../../packages/contracts/src/index";
 import type {ActivityItem,OfficeDevice,OfficeEmployee,OfficeSnapshot,OfficeStatus} from "./domain";
 import {getSupabase} from "./supabase";
-import type {CreatePairingCodeResponse,RevokeDeviceResponse} from "./service-types";
+import type {CreatePairingCodeResponse} from "./service-types";
 const valid=new Set<OfficeStatus>(["working","idle","offline"]);
 const statusOf=(v:unknown):OfficeStatus=>typeof v==="string"&&valid.has(v as OfficeStatus)?v as OfficeStatus:"offline";
 function requireClient(){const db=getSupabase();if(!db)throw new Error("Supabase URL dan publishable key belum dikonfigurasi.");return db;}

@@ -1,12 +1,13 @@
-# Claude Virtual Office — smooth 3D scene patch
+# Claude Virtual Office — furnished, brighter 3D scene patch
 
 This patch replaces `apps/web/src/components/office-scene.tsx`.
 
-## Visual cleanup
-- Removed tiled procedural color/noise textures that caused the floor and walls to look striped and visually noisy on mobile.
-- Uses clean, solid-color matte materials for the floor, walls, desks, and furniture.
-- Keeps soft contact shadows, directional/hemisphere lighting, and detailed 3D models.
-- Keeps the one-character-per-employee fix: Working employees stay at desks, Idle employees wander, Offline employees are not rendered in the scene.
+## Changes
+- Added a compact lounge sofa with cushions along the side wall.
+- Added a small sideboard with colorful front panels and a decorative accent.
+- Kept the center of the room open for Idle character movement.
+- Shifted the floor to warm sand, walls to sage green, desks to honey wood, and adjusted lighting toward soft warm daylight.
+- Kept smooth solid materials (no noisy tiled textures), soft contact shadows, and the one-character-per-employee behavior.
 
 ## Apply
 Copy `apps/web/src/components/office-scene.tsx` from this ZIP into the same path in your repository.

@@ -54,10 +54,10 @@ function Desk({ x, z, employee, selected, onSelect, index }: { x: number; z: num
   const wood = <Surface seed={4} base={[151, 121, 91]} />;
   return (
     <group position={[x, 0, z]} onClick={(e) => { e.stopPropagation(); onSelect(); }}>
-      <RoundedBox args={[1.3, 0.13, 0.76]} radius={0.055} smoothness={3} position={[0, 0.65, 0]} castShadow receiveShadow><meshStandardMaterial color={selected ? "#d9c5a0" : "#a88a68"} roughness={0.72} /></RoundedBox>
+      <RoundedBox args={[1.3, 0.13, 0.76]} radius={0.055} smoothness={3} position={[0, 0.65, 0]} castShadow receiveShadow><meshStandardMaterial color={selected ? "#e7c99a" : "#c39769"} roughness={0.72} /></RoundedBox>
       {[-0.53, 0.53].flatMap((px) => [-0.27, 0.27].map((pz, i) => <mesh key={`${px}-${pz}`} position={[px, 0.31, pz]} castShadow><boxGeometry args={[0.075, 0.58, 0.075]} />{wood}</mesh>))}
       <mesh position={[0, 0.91, -0.16]} castShadow><RoundedBox args={[0.62, 0.42, 0.075]} radius={0.025} smoothness={2}><meshStandardMaterial color="#394541" roughness={0.42} /></RoundedBox></mesh>
-      <mesh position={[0, 0.91, -0.115]}><boxGeometry args={[0.52, 0.31, 0.012]} /><meshStandardMaterial color={employee?.status === "working" ? "#9ec8ad" : "#65746e"} emissive={employee?.status === "working" ? "#426e57" : "#17231e"} emissiveIntensity={0.4} /></mesh>
+      <mesh position={[0, 0.91, -0.115]}><boxGeometry args={[0.52, 0.31, 0.012]} /><meshStandardMaterial color={employee?.status === "working" ? "#a9d8b8" : "#7caaa0"} emissive={employee?.status === "working" ? "#426e57" : "#17231e"} emissiveIntensity={0.4} /></mesh>
       <mesh position={[0, 0.735, 0.19]} castShadow><boxGeometry args={[0.36, 0.025, 0.16]} /><meshStandardMaterial color="#4a4945" roughness={0.55} /></mesh>
       {employee?.status === "working" && <Person color={COLORS[(employee.desk_number - 1) % COLORS.length]} working />}
       <Text position={[0, 0.03, -0.58]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.11} color="#e2d3bb">{employee?.name ?? `Desk ${index}`}</Text>
@@ -90,6 +90,55 @@ function Plant({ x, z }: { x: number; z: number }) {
   return <group position={[x, 0, z]}><mesh position={[0, 0.16, 0]} castShadow><cylinderGeometry args={[0.17, 0.13, 0.3, 12]} /><meshStandardMaterial color="#a8795d" roughness={0.9} /></mesh>{Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[Math.sin(i * 1.2) * 0.11, 0.49 + (i % 2) * 0.04, Math.cos(i * 1.2) * 0.11]} rotation={[0.12, i * 0.8, Math.sin(i) * 0.22]} castShadow><coneGeometry args={[0.105, 0.42, 7]} /><meshStandardMaterial color={i % 2 ? "#658b6d" : "#789b76"} roughness={0.88} /></mesh>)}</group>;
 }
 
+
+function LoungeSofa() {
+  return (
+    <group position={[-5.15, 0, 1.45]} rotation={[0, Math.PI / 2, 0]}>
+      <RoundedBox args={[1.65, 0.28, 0.72]} radius={0.12} smoothness={4} position={[0, 0.34, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#3f8b83" roughness={0.9} />
+      </RoundedBox>
+      <RoundedBox args={[1.65, 0.78, 0.2]} radius={0.1} smoothness={4} position={[0, 0.72, -0.28]} castShadow>
+        <meshStandardMaterial color="#34766f" roughness={0.92} />
+      </RoundedBox>
+      {[-0.68, 0.68].map((x) => (
+        <RoundedBox key={x} args={[0.22, 0.58, 0.72]} radius={0.09} smoothness={4} position={[x, 0.57, 0]} castShadow>
+          <meshStandardMaterial color="#34766f" roughness={0.92} />
+        </RoundedBox>
+      ))}
+      {[-0.42, 0.42].map((x, i) => (
+        <RoundedBox key={x} args={[0.42, 0.12, 0.34]} radius={0.06} smoothness={3} position={[x, 0.57, 0.04]} rotation={[0, 0, i ? -0.08 : 0.08]}>
+          <meshStandardMaterial color={i ? "#e6ad75" : "#e9c58f"} roughness={0.95} />
+        </RoundedBox>
+      ))}
+      {[-0.58, 0.58].map((x) => <mesh key={x} position={[x, 0.14, 0]} castShadow><cylinderGeometry args={[0.045, 0.045, 0.25, 8]} /><meshStandardMaterial color="#795b43" /></mesh>)}
+    </group>
+  );
+}
+
+function Sideboard() {
+  return (
+    <group position={[5.55, 0, -0.75]} rotation={[0, -Math.PI / 2, 0]}>
+      <RoundedBox args={[1.35, 0.72, 0.48]} radius={0.055} smoothness={3} position={[0, 0.4, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#c58b58" roughness={0.82} />
+      </RoundedBox>
+      {[-0.42, 0, 0.42].map((x, i) => (
+        <mesh key={x} position={[x, 0.42, 0.247]}>
+          <boxGeometry args={[0.34, 0.48, 0.018]} />
+          <meshStandardMaterial color={i === 1 ? "#4f8278" : "#e4c69b"} roughness={0.78} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.82, 0]}>
+        <boxGeometry args={[0.5, 0.08, 0.34]} />
+        <meshStandardMaterial color="#5d8e78" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.98, 0]}>
+        <sphereGeometry args={[0.12, 12, 10]} />
+        <meshStandardMaterial color="#e7a36f" roughness={0.75} />
+      </mesh>
+    </group>
+  );
+}
+
 function Room({ employees, selectedId, onSelect }: { employees: OfficeEmployee[]; selectedId: string | null; onSelect: (e: OfficeEmployee) => void }) {
   const map = useMemo(() => new Map(employees.map((e) => [e.desk_number, e])), [employees]);
   const idleEmployees = useMemo(() => [...new Map(employees.filter((e) => e.status === "idle").map((e) => [e.id, e])).values()], [employees]);
@@ -102,6 +151,8 @@ function Room({ employees, selectedId, onSelect }: { employees: OfficeEmployee[]
       {Array.from({ length: 4 }, (_, i) => { const e = map.get(i + 1); return <Desk key={i} x={-2.35} z={-3.3 + i * 2.05} index={i + 1} employee={e} selected={e?.id === selectedId} onSelect={() => e && onSelect(e)} />; })}
       {Array.from({ length: 4 }, (_, i) => { const e = map.get(i + 5); return <Desk key={i + 4} x={2.35} z={-3.3 + i * 2.05} index={i + 5} employee={e} selected={e?.id === selectedId} onSelect={() => e && onSelect(e)} />; })}
       <Plant x={-5.5} z={-4.1} /><Plant x={5.5} z={-4.1} /><Plant x={-5.5} z={4.1} /><Plant x={5.5} z={4.1} />
+      <LoungeSofa />
+      <Sideboard />
       <Text position={[0, 0.02, 4.45]} rotation={[-Math.PI / 2, 0, 0]} fontSize={0.18} color="#71634f">THE COMMON ROOM</Text>
       {/* Each employee is rendered exactly once: Working at their desk, Idle as a wanderer, Offline not in the scene. */}
       {idleEmployees.map((e, i) => <IdleWanderer key={e.id} employee={e} startIndex={i + e.desk_number} />)}
@@ -113,9 +164,9 @@ export default function OfficeScene({ employees, selectedId, onSelect, resetKey 
   return (
     <Canvas key={resetKey} shadows dpr={[1, 1.35]} camera={{ position: [9, 10, 11], fov: 38 }}>
       <color attach="background" args={["#202724"]} />
-      <ambientLight intensity={0.78} />
-      <hemisphereLight args={["#dce8e1", "#62594f", 0.8]} />
-      <directionalLight position={[5, 9, 4]} intensity={1.9} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={30} shadow-bias={-0.00015} />
+      <ambientLight intensity={0.86} color="#f8eddf" />
+      <hemisphereLight args={["#f4e7d1", "#718b78", 0.9]} />
+      <directionalLight position={[5, 9, 4]} intensity={1.65} color="#fff0d8" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-far={30} shadow-bias={-0.00015} />
       <Suspense fallback={null}>
         <Room employees={employees} selectedId={selectedId} onSelect={onSelect} />
         <Environment preset="city" />

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Claude Virtual Office Monitor",
+  "version": "0.1.0",
+  "description": "Melaporkan status Working/Idle Claude Web. Tidak membaca isi percakapan.",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "storage", "scripting"],
+  "host_permissions": ["https://claude.ai/*", "https://*.supabase.co/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Claude Virtual Office" },
+  "content_scripts": [{ "matches": ["https://claude.ai/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

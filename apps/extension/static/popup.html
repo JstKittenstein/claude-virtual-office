@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Claude Virtual Office</title>
+<style>
+  body{width:320px;margin:0;padding:16px;font:13px/1.5 system-ui,sans-serif;color-scheme:light dark}
+  h1{font-size:15px;margin:0 0 8px} dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 12px}
+  dt{opacity:.65} dd{margin:0} input{width:100%;box-sizing:border-box;margin:2px 0 8px;padding:6px}
+  button{padding:6px 10px;margin:4px 4px 0 0} textarea{width:100%;height:120px;box-sizing:border-box;margin-top:8px}
+  .warn{color:#b45309;margin:0 0 10px}
+</style></head><body>
+<h1>Claude Virtual Office</h1>
+<p class="warn" id="warn" hidden></p>
+<dl>
+  <dt>Status tab</dt><dd id="state">…</dd>
+  <dt>Tab Claude</dt><dd id="tabs">…</dd>
+  <dt>Koneksi</dt><dd id="conn">…</dd>
+  <dt>Terkirim</dt><dd id="last">…</dd>
+  <dt>Device</dt><dd id="device">…</dd>
+  <dt>Karyawan</dt><dd>Belum tersedia (menunggu API pairing)</dd>
+</dl>
+<form id="pair">
+  <label>Kode pairing</label>
+  <input disabled placeholder="Menunggu endpoint pair-device dari backend">
+</form>
+<details><summary>Mode developer: isi credential manual</summary>
+  <form id="dev">
+    <label>URL Supabase <input id="apiBase" placeholder="https://xxxx.supabase.co" required></label>
+    <label>Device ID <input id="deviceId" required></label>
+    <label>Device token <input id="deviceToken" type="password" autocomplete="off" required></label>
+    <button>Simpan</button> <span id="msg"></span>
+  </form>
+</details>
+<button id="disconnect">Putuskan di browser ini</button>
+<button id="diagnose">Diagnostik tab aktif</button>
+<textarea id="diag" readonly hidden></textarea>
+<script src="popup.js"></script>
+</body></html>

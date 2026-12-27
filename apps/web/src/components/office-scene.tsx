@@ -130,10 +130,11 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
     [1.4, 0, -3.85, -Math.PI / 2], [-1.8, 0, -3.8, Math.PI],
   ];
 
-  // Each idle employee gets an independent activity cycle. A completed activity always
-  // schedules another one, with a short walk between destinations instead of a fixed role.
+  // Each employee has an independent activity cycle. They walk to a destination
+  // first; only after the transition delay does the matching prop/pose appear.
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    let activityTimer: ReturnType<typeof setTimeout>;
+    let arrivalTimer: ReturnType<typeof setTimeout>;
     let alive = true;
     let previous: IdleActivity = "walk";
     const chooseNext = () => {
@@ -142,21 +143,27 @@ function IdleWanderer({ employee, startIndex }: { employee: OfficeEmployee; star
       const available = options.filter((item) => item !== previous);
       const next = available[Math.floor(Math.random() * available.length)];
       previous = next;
-      setActivity(next);
+      setActivity("walk");
       if (next === "walk") {
-        const point = walkPoints[Math.floor(Math.random() * walkPoints.length)];
-        setDestination(point);
+        setDestination(walkPoints[Math.floor(Math.random() * walkPoints.length)]);
+        activityTimer = setTimeout(chooseNext, 5000 + Math.random() * 4000);
       } else {
         setDestination(destinations[next]);
+        arrivalTimer = setTimeout(() => {
+          if (!alive) return;
+          setActivity(next);
+          activityTimer = setTimeout(chooseNext, 6500 + Math.random() * 6500);
+        }, 4200);
       }
-      const duration = next === "walk" ? 4500 + Math.random() * 3500 : 6500 + Math.random() * 6500;
-      timer = setTimeout(chooseNext, duration);
     };
-    const initial = walkPoints[(startIndex * 3) % walkPoints.length];
-    setDestination(initial);
-    timer = setTimeout(chooseNext, 1800 + (startIndex % 4) * 700);
-    return () => { alive = false; clearTimeout(timer); };
-  // startIndex is stable for the lifetime of this employee scene.
+    setDestination(walkPoints[(startIndex * 3) % walkPoints.length]);
+    activityTimer = setTimeout(chooseNext, 1800 + (startIndex % 4) * 700);
+    return () => {
+      alive = false;
+      clearTimeout(activityTimer);
+      clearTimeout(arrivalTimer);
+    };
+  // startIndex and employee identity are stable for the lifetime of this employee scene.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employee.id]);
 

@@ -1,4 +1,4 @@
 import type {OfficeSnapshot} from "./domain";
 const names=["Aster","Milo","Nori","Pip","Lumi","Kiko","Mochi","Taro"];
 const statuses=["working","idle","working","offline","idle","working","idle","working"] as const;
-export const demoSnapshot:OfficeSnapshot={employees:names.map((name,i)=>({id:`demo-${i+1}`,name,avatar:null,desk_number:i+1,is_active:true,status:statuses[i],last_seen:statuses[i]==="offline"?null:new Date(Date.now()-i*42000).toISOString(),status_since:new Date(Date.now()-(i+2)*360000).toISOString(),current_session_started_at:statuses[i]==="working"?new Date(Date.now()-1080000).toISOString():null})),activity:[]};
+export const demoSnapshot:OfficeSnapshot={employees:names.map((name,i)=>{const now=Date.now();const stamp=new Date(now-(i+2)*360000).toISOString();return{id:`demo-${i+1}`,name,avatar:null,desk_number:i+1,is_active:true,created_at:stamp,updated_at:stamp,status:statuses[i],last_seen:statuses[i]==="offline"?null:new Date(now-i*42000).toISOString(),status_since:stamp,current_session_started_at:statuses[i]==="working"?new Date(now-1080000).toISOString():null};}),activity:[]};

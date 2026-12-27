@@ -1,20 +1,36 @@
 # INSTALLATION
 
-Requirements: Node.js 20.9+, pnpm 9+.
+## Requirements
+- Node.js 20.9+
+- npm 10+ or pnpm 9+ (run commands from `apps/web`; no repository-wide workspace manifest is assumed)
 
+## Environment
+Create `.env.local` from `.env.example`:
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://cyxfigtaqhezhbmvmxuy.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+```
+Use the Supabase publishable key (legacy anon key is also accepted). Never add a service role/secret key.
+
+## Install and run
 ```bash
 cd apps/web
-pnpm install
-cp .env.example .env.local
-pnpm dev
+npm install
+npm run dev
 ```
+Open http://localhost:3000. Visit `/login` and sign in with the provisioned admin email/password. Public sign-up is intentionally not offered. Visit `/demo` for sample data without a backend connection.
 
-Open http://localhost:3000. Without Supabase variables, an explicitly labelled demo preview is shown.
-
-For live reads, set in `.env.local`:
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_ANON_OR_PUBLISHABLE_KEY
+## Production
+```bash
+npm run typecheck
+npm run lint
+npm run build
+npm start
 ```
+Deploy with `apps/web` as the Vercel project root and configure the same two public environment variables.
 
-The app reads `employees`, `employee_status`, `activity_logs` and subscribes to `employee_status`. Configure RLS and Realtime publication for the intended dashboard access. Deploy with `apps/web` as Vercel root. Never provide a Service Role key to this browser application.
+## Admin provisioning
+Use the existing backend installation procedure to create a Supabase Auth user and add its UUID to `public.app_admins`. The frontend does not provision admin users or change database policies.
+
+## Live data and pairing
+The dashboard reads `employees`, `employee_status`, `activity_logs`, and permitted `extension_devices` columns. It subscribes to Realtime changes on `employee_status`. Pairing and revocation call the existing `create-pairing-code` and `revoke-device` Edge Functions with the signed-in user's access token.

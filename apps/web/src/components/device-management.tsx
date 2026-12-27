@@ -1,12 +1,12 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {Check,Copy,RefreshCw,ShieldAlert,Smartphone,Trash2} from "lucide-react";
-import type {OfficeDevice,OfficeEmployee} from "@/lib/domain";
-import {createPairingCode,fetchDevices,revokeDevice} from "@/lib/office-service";
+import type {EmployeeDirectoryItem,OfficeDevice,OfficeEmployee} from "@/lib/domain";
+import {createPairingCode,fetchDevices,fetchEmployeeDirectory,revokeDevice} from "@/lib/office-service";
 export default function DeviceManagement({employees}:{employees:OfficeEmployee[]}){
- const [devices,setDevices]=useState<OfficeDevice[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState<string|null>(null);const [employeeId,setEmployeeId]=useState("");const [pairing,setPairing]=useState<{code:string;expires_at:string}|null>(null);const [busy,setBusy]=useState(false);const [notice,setNotice]=useState<string|null>(null);
- const employeeMap=useMemo(()=>new Map(employees.map(e=>[e.id,e])),[employees]);
- const refresh=useCallback(async()=>{setLoading(true);try{setDevices(await fetchDevices());setError(null);}catch(e){setError(e instanceof Error?e.message:"Unable to load paired devices.");}finally{setLoading(false);}},[]);
+ const [devices,setDevices]=useState<OfficeDevice[]>([]);const [directory,setDirectory]=useState<EmployeeDirectoryItem[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState<string|null>(null);const [employeeId,setEmployeeId]=useState("");const [pairing,setPairing]=useState<{code:string;expires_at:string}|null>(null);const [busy,setBusy]=useState(false);const [notice,setNotice]=useState<string|null>(null);
+ const employeeMap=useMemo(()=>new Map(directory.map(e=>[e.id,e])),[directory]);
+ const refresh=useCallback(async()=>{setLoading(true);try{const [nextDevices,nextDirectory]=await Promise.all([fetchDevices(),fetchEmployeeDirectory()]);setDevices(nextDevices);setDirectory(nextDirectory);setError(null);}catch(e){setError(e instanceof Error?e.message:"Unable to load paired devices.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void refresh();},[refresh]);
  async function generate(){if(!employeeId)return;setBusy(true);setError(null);setNotice(null);setPairing(null);try{const result=await createPairingCode(employeeId);setPairing({code:result.code,expires_at:result.expires_at});setNotice("Pairing code generated. Enter it in the Claude Virtual Office extension.");}catch(e){setError(e instanceof Error?e.message:"Pairing code generation failed.");}finally{setBusy(false);}}
  async function revoke(device:OfficeDevice){const employee=employeeMap.get(device.employee_id);const ok=window.confirm(`Revoke ${device.device_name||"this device"} for ${employee?.name??"this employee"}? The extension will need to pair again.`);if(!ok)return;setBusy(true);setError(null);setNotice(null);try{await revokeDevice(device.id);setNotice("Device revoked.");await refresh();}catch(e){setError(e instanceof Error?e.message:"Device revocation failed.");}finally{setBusy(false);}}

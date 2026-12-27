@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Check,Copy,KeyRound,RefreshCw,ShieldAlert,Smartphone,Trash2} from "lucide-react";
+import {Check,Copy,RefreshCw,ShieldAlert,Smartphone,Trash2} from "lucide-react";
 import type {OfficeDevice,OfficeEmployee} from "@/lib/domain";
 import {createPairingCode,fetchDevices,revokeDevice} from "@/lib/office-service";
 export default function DeviceManagement({employees}:{employees:OfficeEmployee[]}){

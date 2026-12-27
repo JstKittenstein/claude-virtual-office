@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
 import "./globals.css";
-export const metadata:Metadata={title:"Claude Virtual Office",description:"A tiny virtual office for your Claude accounts."};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>;}
+import {AuthProvider} from "@/lib/auth-provider";
+export const metadata:Metadata={title:"Claude Virtual Office",description:"A private virtual office for your Claude accounts."};
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body><AuthProvider>{children}</AuthProvider></body></html>;}

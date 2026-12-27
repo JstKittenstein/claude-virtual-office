@@ -1,2 +1,2 @@
-import OfficeDashboard from "@/components/office-dashboard";
-export default function Home(){return <OfficeDashboard/>;}
+import ProtectedDashboard from "@/components/protected-dashboard";
+export default function Home(){return <ProtectedDashboard/>;}

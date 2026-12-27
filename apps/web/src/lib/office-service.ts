@@ -1,4 +1,4 @@
-import type {ActivityLog,Employee,EmployeeStatusRecord,ExtensionDevice} from "../../../../packages/contracts/src/index";
+import type {ActivityLog,Employee,EmployeeStatusRecord} from "../../../../packages/contracts/src/index";
 import type {ActivityItem,OfficeDevice,OfficeEmployee,OfficeSnapshot,OfficeStatus} from "./domain";
 import {getSupabase} from "./supabase";
 import type {CreatePairingCodeResponse} from "./service-types";

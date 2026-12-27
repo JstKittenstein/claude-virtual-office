@@ -19,7 +19,7 @@ export function AuthProvider({children}:{children:React.ReactNode}){
    setState("admin");setMessage(null);
   };
   void db.auth.getSession().then(({data,error})=>{if(error){setState("signed-out");setMessage(error.message);}else void check(data.session);});
-  const {data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>{void check(s);});
+  const {data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>{setSession(s);setState(s?"loading":"signed-out");setTimeout(()=>void check(s),0);});
   return()=>{alive=false;subscription.unsubscribe();};
  },[]);
  const value=useMemo<AuthContextValue>(()=>({state,session,message,signOut:async()=>{const db=getSupabase();if(!db)return;const {error}=await db.auth.signOut();if(error)throw error;setSession(null);setState("signed-out");}}),[state,session,message]);
